@@ -39,7 +39,7 @@ public class AsignacionService {
                 benNombre,
                 fecha,
                 rs.getString("motivo"),
-                rs.getString("uso_destinado"),
+                rs.getString("uso_previsto"),
                 rs.getString("prioridad"),
                 rs.getString("estado"),
                 rs.getString("observaciones")
@@ -117,7 +117,7 @@ public class AsignacionService {
                 SELECT s.id_solicitud,
                        s.fecha_solicitud,
                        s.motivo,
-                       s.uso_destinado,
+                       s.uso_previsto,
                        s.prioridad,
                        s.estado,
                        s.observaciones,
@@ -136,7 +136,7 @@ public class AsignacionService {
                 SELECT s.id_solicitud,
                        s.fecha_solicitud,
                        s.motivo,
-                       s.uso_destinado,
+                       s.uso_previsto,
                        s.prioridad,
                        s.estado,
                        s.observaciones,
@@ -155,7 +155,7 @@ public class AsignacionService {
 
         String sql = """
                 INSERT INTO solicitudes (
-                    fecha_solicitud, motivo, uso_destinado,
+                    fecha_solicitud, motivo, uso_previsto,
                     prioridad, estado, observaciones, id_beneficiario
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?)
