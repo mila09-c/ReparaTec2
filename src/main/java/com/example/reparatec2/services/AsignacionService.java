@@ -49,15 +49,8 @@ public class AsignacionService {
     private final RowMapper<AsignacionResponse> asignacionRowMapper = (rs, rowNum) -> {
         int idAsig = rs.getInt("id_asignacion");
         Integer idSol = rs.getObject("id_solicitud", Integer.class);
-        Integer idEq = rs.getObject("id_equipo", Integer.class);
         Date fProgSql = rs.getDate("fecha_asignacion");
         Date fEntSql = rs.getDate("fecha_entrega");
-
-        String marca = rs.getString("marca");
-        String modelo = rs.getString("modelo");
-        String eqNombre = (marca != null || modelo != null)
-                ? ((marca != null ? marca : "") + " " + (modelo != null ? modelo : "")).trim()
-                : (idEq != null ? "Equipo #" + idEq : "N/D");
 
         String institucion = rs.getString("institucion");
         String benNombre = (institucion != null && !institucion.isBlank())
@@ -69,10 +62,10 @@ public class AsignacionService {
                 idAsig,
                 idSol,
                 benNombre,
-                idEq,
-                rs.getString("codigo_inventario"),
-                eqNombre,
-                rs.getString("estado_equipo"),
+                null,
+                "N/D",
+                "N/D",
+                "N/D",
                 fProgSql != null ? fProgSql.toLocalDate() : null,
                 fEntSql != null ? fEntSql.toLocalDate() : null,
                 rs.getString("condiciones_entrega"),
@@ -191,14 +184,8 @@ public class AsignacionService {
                        a.recomendacion,
                        a.estado,
                        a.id_solicitud,
-                       a.id_equipo,
-                       e.codigo_inventario,
-                       e.marca,
-                       e.modelo,
-                       e.estado_equipo,
                        b.institucion
                 FROM asignaciones a
-                LEFT JOIN equipos e ON a.id_equipo = e.id_equipo
                 LEFT JOIN solicitudes s ON a.id_solicitud = s.id_solicitud
                 LEFT JOIN beneficiarios b ON s.id_beneficiario = b.id_beneficiario
                 ORDER BY a.id_asignacion DESC
@@ -215,14 +202,8 @@ public class AsignacionService {
                        a.recomendacion,
                        a.estado,
                        a.id_solicitud,
-                       a.id_equipo,
-                       e.codigo_inventario,
-                       e.marca,
-                       e.modelo,
-                       e.estado_equipo,
                        b.institucion
                 FROM asignaciones a
-                LEFT JOIN equipos e ON a.id_equipo = e.id_equipo
                 LEFT JOIN solicitudes s ON a.id_solicitud = s.id_solicitud
                 LEFT JOIN beneficiarios b ON s.id_beneficiario = b.id_beneficiario
                 WHERE a.id_asignacion = ?
@@ -233,13 +214,9 @@ public class AsignacionService {
     @Transactional
     public AsignacionResponse createAsignacion(AsignacionRequest req) {
         validarSolicitud(req.getID_Solicitud());
-        validarEquipo(req.getID_Equipo());
-
-        String estadoAnteriorEq = jdbcTemplate.queryForObject(
-                "SELECT estado_equipo FROM equipos WHERE id_equipo = ?",
-                String.class,
-                req.getID_Equipo()
-        );
+        if (req.getID_Equipo() != null) {
+            validarEquipo(req.getID_Equipo());
+        }
 
         Date fEntrega = req.getFecha_entrega() != null ? Date.valueOf(req.getFecha_entrega()) : null;
         String estadoAsig = req.getEstado().trim();
@@ -247,9 +224,9 @@ public class AsignacionService {
         String sql = """
                 INSERT INTO asignaciones (
                     fecha_asignacion, fecha_entrega, condiciones_entrega,
-                    recomendacion, estado, id_solicitud, id_equipo
+                    recomendacion, estado, id_solicitud
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?)
                 RETURNING id_asignacion
                 """;
 
@@ -261,8 +238,7 @@ public class AsignacionService {
                 req.getCondiciones_entrega().trim(),
                 textoOpcional(req.getRecomendaciones()),
                 estadoAsig,
-                req.getID_Solicitud(),
-                req.getID_Equipo()
+                req.getID_Solicitud()
         );
 
         if (idGenerado == null) {
@@ -270,7 +246,13 @@ public class AsignacionService {
         }
 
         boolean seEntrego = "Entregada".equalsIgnoreCase(estadoAsig) || fEntrega != null;
-        if (seEntrego) {
+        if (seEntrego && req.getID_Equipo() != null) {
+            String estadoAnteriorEq = jdbcTemplate.queryForObject(
+                    "SELECT estado_equipo FROM equipos WHERE id_equipo = ?",
+                    String.class,
+                    req.getID_Equipo()
+            );
+
             jdbcTemplate.update(
                     "UPDATE equipos SET estado_equipo = 'Asignado' WHERE id_equipo = ?",
                     req.getID_Equipo()
