@@ -2,6 +2,7 @@ package com.example.reparatec2.services;
 
 import com.example.reparatec2.dto.DonacionRequest;
 import com.example.reparatec2.dto.DonacionResponse;
+import com.example.reparatec2.dto.DonadorRequest;
 import com.example.reparatec2.dto.DonadorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -59,6 +60,45 @@ public class DonacionService {
                 ORDER BY id_donador ASC
                 """;
         return jdbcTemplate.query(sql, donadorRowMapper);
+    }
+
+    public DonadorResponse createDonador(DonadorRequest req) {
+        if (req == null || req.getTipo_donador() == null || req.getTipo_donador().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El tipo de donador es obligatorio");
+        }
+
+        String tipoDonador = req.getTipo_donador().trim();
+        String direccion = (req.getDireccion() == null || req.getDireccion().isBlank())
+                ? null
+                : req.getDireccion().trim();
+
+        String sql = """
+                INSERT INTO donadores (tipo_donador, direccion)
+                VALUES (?, ?)
+                RETURNING id_donador
+                """;
+
+        Integer idGenerado = jdbcTemplate.queryForObject(
+                sql,
+                Integer.class,
+                tipoDonador,
+                direccion
+        );
+
+        if (idGenerado == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo registrar el donador");
+        }
+
+        String consultaSql = """
+                SELECT id_donador, tipo_donador, direccion
+                FROM donadores
+                WHERE id_donador = ?
+                """;
+
+        return jdbcTemplate.query(consultaSql, donadorRowMapper, idGenerado)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo consultar el donador creado"));
     }
 
     public List<DonacionResponse> findAll() {
