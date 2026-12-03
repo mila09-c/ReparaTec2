@@ -50,7 +50,7 @@ public class AsignacionService {
         int idAsig = rs.getInt("id_asignacion");
         Integer idSol = rs.getObject("id_solicitud", Integer.class);
         Integer idEq = rs.getObject("id_equipo", Integer.class);
-        Date fProgSql = rs.getDate("fecha_programada");
+        Date fProgSql = rs.getDate("fecha_asignacion");
         Date fEntSql = rs.getDate("fecha_entrega");
 
         String marca = rs.getString("marca");
@@ -76,7 +76,7 @@ public class AsignacionService {
                 fProgSql != null ? fProgSql.toLocalDate() : null,
                 fEntSql != null ? fEntSql.toLocalDate() : null,
                 rs.getString("condiciones_entrega"),
-                rs.getString("recomendaciones"),
+                rs.getString("recomendacion"),
                 rs.getString("estado")
         );
     };
@@ -185,10 +185,10 @@ public class AsignacionService {
     public List<AsignacionResponse> findAllAsignaciones() {
         String sql = """
                 SELECT a.id_asignacion,
-                       a.fecha_programada,
+                       a.fecha_asignacion,
                        a.fecha_entrega,
                        a.condiciones_entrega,
-                       a.recomendaciones,
+                       a.recomendacion,
                        a.estado,
                        a.id_solicitud,
                        a.id_equipo,
@@ -209,10 +209,10 @@ public class AsignacionService {
     public Optional<AsignacionResponse> findAsignacionById(int id) {
         String sql = """
                 SELECT a.id_asignacion,
-                       a.fecha_programada,
+                       a.fecha_asignacion,
                        a.fecha_entrega,
                        a.condiciones_entrega,
-                       a.recomendaciones,
+                       a.recomendacion,
                        a.estado,
                        a.id_solicitud,
                        a.id_equipo,
@@ -246,8 +246,8 @@ public class AsignacionService {
 
         String sql = """
                 INSERT INTO asignaciones (
-                    fecha_programada, fecha_entrega, condiciones_entrega,
-                    recomendaciones, estado, id_solicitud, id_equipo
+                    fecha_asignacion, fecha_entrega, condiciones_entrega,
+                    recomendacion, estado, id_solicitud, id_equipo
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 RETURNING id_asignacion
