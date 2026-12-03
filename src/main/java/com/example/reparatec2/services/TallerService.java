@@ -354,13 +354,13 @@ public class TallerService {
         Integer idGenerado = jdbcTemplate.queryForObject(
                 sql,
                 Integer.class,
-                req.getNombre_componente().trim(),
-                req.getMarca().trim(),
-                req.getModelo().trim(),
-                req.getNumero_de_serie().trim(),
-                textoOpcional(req.getDescripcion()),
-                req.getPrecio(),
-                req.getExistencia().trim()
+                req.Nombre_componente().trim(),
+                req.Marca().trim(),
+                req.Modelo().trim(),
+                req.Numero_de_serie().trim(),
+                textoOpcional(req.Descripcion()),
+                req.Precio(),
+                req.Existencia().trim()
         );
 
         if (idGenerado == null) {
