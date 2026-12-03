@@ -65,18 +65,29 @@ public class EquipoService {
     };
 
     private final RowMapper<HistorialEquipoResponse> historialRowMapper = (rs, rowNum) -> {
+        int idHist = rs.getInt("id_historial");
+        int idEq = rs.getInt("id_equipo");
         Timestamp ts = rs.getTimestamp("fecha_movimiento");
         LocalDateTime fechaMov = ts != null ? ts.toLocalDateTime() : null;
 
+        String marca = rs.getString("marca");
+        String modelo = rs.getString("modelo");
+        String eqNombre = (marca != null || modelo != null)
+                ? ((marca != null ? marca : "") + " " + (modelo != null ? modelo : "")).trim()
+                : "Equipo #" + idEq;
+
         return new HistorialEquipoResponse(
-                rs.getInt("id_historial"),
+                idHist,
+                idHist,
                 fechaMov,
                 rs.getString("tipo_movimiento"),
                 rs.getString("descripcion"),
                 rs.getString("ubicacion_anterior"),
                 rs.getString("ubicacion_nueva"),
                 rs.getObject("id_asignacion", Integer.class),
-                rs.getInt("id_equipo")
+                idEq,
+                rs.getString("codigo_inventario"),
+                eqNombre
         );
     };
 
@@ -242,17 +253,21 @@ public class EquipoService {
         findById(idEquipo).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipo no encontrado"));
 
         String sql = """
-                SELECT id_historial,
-                       fecha_movimiento,
-                       tipo_movimiento,
-                       descripcion,
-                       ubicacion_anterior,
-                       ubicacion_nueva,
-                       id_asignacion,
-                       id_equipo
-                FROM historial_equipos
-                WHERE id_equipo = ?
-                ORDER BY fecha_movimiento DESC, id_historial DESC
+                SELECT h.id_historial,
+                       h.fecha_movimiento,
+                       h.tipo_movimiento,
+                       h.descripcion,
+                       h.ubicacion_anterior,
+                       h.ubicacion_nueva,
+                       h.id_asignacion,
+                       h.id_equipo,
+                       e.codigo_inventario,
+                       e.marca,
+                       e.modelo
+                FROM historial_equipos h
+                LEFT JOIN equipos e ON h.id_equipo = e.id_equipo
+                WHERE h.id_equipo = ?
+                ORDER BY h.fecha_movimiento DESC, h.id_historial DESC
                 """;
         return jdbcTemplate.query(sql, historialRowMapper, idEquipo);
     }
