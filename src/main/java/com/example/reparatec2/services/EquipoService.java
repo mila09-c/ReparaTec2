@@ -1,5 +1,6 @@
 package com.example.reparatec2.services;
 
+import com.example.reparatec2.dto.CategoriaRequest;
 import com.example.reparatec2.dto.CategoriaResponse;
 import com.example.reparatec2.dto.EquipoRequest;
 import com.example.reparatec2.dto.EquipoResponse;
@@ -102,6 +103,47 @@ public class EquipoService {
                 ORDER BY id_categoria ASC
                 """;
         return jdbcTemplate.query(sql, categoriaRowMapper);
+    }
+
+    public CategoriaResponse createCategoria(CategoriaRequest req) {
+        if (req == null || req.getNombre_categoria() == null || req.getNombre_categoria().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre de la categoría es obligatorio");
+        }
+        if (req.getDescripcion() == null || req.getDescripcion().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La descripción es obligatoria");
+        }
+        if (req.getEstado() == null || req.getEstado().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado es obligatorio");
+        }
+
+        String insertSql = """
+                INSERT INTO categorias (nombre_categoria, descripcion, estado)
+                VALUES (?, ?, ?)
+                RETURNING id_categoria
+                """;
+
+        Integer idGenerado = jdbcTemplate.queryForObject(
+                insertSql,
+                Integer.class,
+                req.getNombre_categoria().trim(),
+                req.getDescripcion().trim(),
+                req.getEstado().trim()
+        );
+
+        if (idGenerado == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo registrar la categoría");
+        }
+
+        String selectSql = """
+                SELECT id_categoria, nombre_categoria, descripcion, estado
+                FROM categorias
+                WHERE id_categoria = ?
+                """;
+
+        return jdbcTemplate.query(selectSql, categoriaRowMapper, idGenerado)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo consultar la categoría creada"));
     }
 
     public List<EquipoResponse> findAll() {
