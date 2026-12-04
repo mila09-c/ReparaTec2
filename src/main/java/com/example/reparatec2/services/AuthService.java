@@ -85,7 +85,7 @@ public class AuthService {
         );
     }
 
-    public UsuarioResponse obtenerUsuarioActual(String authorizationHeader) {
+    public Usuario validarYRecuperarUsuario(String authorizationHeader) {
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token Bearer requerido");
         }
@@ -110,13 +110,16 @@ public class AuthService {
         }
 
         Usuario usuario = usuarioRepository.buscarPorId(usuarioId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
 
         if (!"activo".equalsIgnoreCase(usuario.getEstado())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La cuenta no esta activa");
         }
 
-        return UsuarioResponse.from(usuario);
+        return usuario;
+    }
+
+    public UsuarioResponse obtenerUsuarioActual(String authorizationHeader) {
+        return UsuarioResponse.from(validarYRecuperarUsuario(authorizationHeader));
     }
 }

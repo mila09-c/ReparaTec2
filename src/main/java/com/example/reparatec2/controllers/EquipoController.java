@@ -1,49 +1,58 @@
 package com.example.reparatec2.controllers;
 
-import com.example.reparatec2.dto.CreateEquipoRequest;
-import com.example.reparatec2.models.Equipo;
+import com.example.reparatec2.dto.EquipoRequest;
+import com.example.reparatec2.dto.EquipoResponse;
+import com.example.reparatec2.dto.HistorialEquipoResponse;
 import com.example.reparatec2.services.EquipoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/equipos")
-@CrossOrigin(origins = "*")
 public class EquipoController {
 
-    private final EquipoService service;
+    private final EquipoService equipoService;
 
-    public EquipoController(EquipoService service) {
-        this.service = service;
+    public EquipoController(EquipoService equipoService) {
+        this.equipoService = equipoService;
     }
 
     @GetMapping
-    public List<Equipo> listarEquipos() {
-        return service.findAll();
+    public ResponseEntity<List<EquipoResponse>> listar() {
+        return ResponseEntity.ok(equipoService.findAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Equipo> obtenerEquipo(@PathVariable int id) {
-        return ResponseEntity.of(service.findById(id));
+    public ResponseEntity<EquipoResponse> obtenerPorId(@PathVariable int id) {
+        return equipoService.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+    }
+
+    @GetMapping("/{id}/historial")
+    public ResponseEntity<List<HistorialEquipoResponse>> obtenerHistorial(@PathVariable int id) {
+        return ResponseEntity.ok(equipoService.findHistorialByEquipoId(id));
     }
 
     @PostMapping
-    public ResponseEntity<Equipo> registrarEquipo(@RequestBody CreateEquipoRequest req) {
-        boolean incompleto = req.marca() == null || req.modelo() == null || req.problemaReportado() == null;
-        return incompleto
-                ? ResponseEntity.badRequest().build()
-                : ResponseEntity.status(HttpStatus.CREATED).body(service.create(req));
+    public ResponseEntity<EquipoResponse> crear(@Valid @RequestBody EquipoRequest request) {
+        EquipoResponse creado = equipoService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
-    @PutMapping("/{id}/estado")
-    public ResponseEntity<Equipo> cambiarEstado(@PathVariable int id, @RequestBody Map<String, String> body) {
-        String estado = body.get("estado");
-        return (estado == null || estado.isBlank())
-                ? ResponseEntity.badRequest().build()
-                : ResponseEntity.of(service.updateEstado(id, estado));
+    @PutMapping("/{id}")
+    public ResponseEntity<EquipoResponse> actualizar(@PathVariable int id, @Valid @RequestBody EquipoRequest request) {
+        EquipoResponse actualizado = equipoService.update(id, request);
+        return ResponseEntity.ok(actualizado);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable int id) {
+        equipoService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
