@@ -162,6 +162,43 @@ public class TallerService {
         return jdbcTemplate.query(sql, tecnicoRowMapper);
     }
 
+    public TecnicoResponse createTecnico(TecnicoRequest req) {
+        if (req == null || req.getEspecialidad() == null || req.getEspecialidad().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La especialidad es obligatoria");
+        }
+        if (req.getDisponibilidad() == null || req.getDisponibilidad().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La disponibilidad es obligatoria");
+        }
+
+        String insertSql = """
+                INSERT INTO tecnicos (especialidad, disponibilidad)
+                VALUES (?, ?)
+                RETURNING id_tecnico
+                """;
+
+        Integer idGenerado = jdbcTemplate.queryForObject(
+                insertSql,
+                Integer.class,
+                req.getEspecialidad().trim(),
+                req.getDisponibilidad().trim()
+        );
+
+        if (idGenerado == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo registrar el técnico");
+        }
+
+        String selectSql = """
+                SELECT id_tecnico, especialidad, disponibilidad
+                FROM tecnicos
+                WHERE id_tecnico = ?
+                """;
+
+        return jdbcTemplate.query(selectSql, tecnicoRowMapper, idGenerado)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo consultar el técnico creado"));
+    }
+
     public List<DiagnosticoResponse> findAllDiagnosticos() {
         String sql = """
                 SELECT d.id_diagnostico,
